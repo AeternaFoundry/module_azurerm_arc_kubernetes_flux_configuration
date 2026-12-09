@@ -52,6 +52,11 @@ Optional:
         - sync_interval_in_seconds (optional)
         - timeout_in_seconds (optional)
         - url (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -109,6 +114,12 @@ EOT
       timeout_in_seconds       = optional(number)
       url                      = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -118,5 +129,262 @@ EOT
     ])
     error_message = "Each kustomizations list must contain at least 1 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        can(regex("^[a-z\\d]([-a-z\\d]{0,28}[a-z\\d])?$", v.name))
+      )
+    ])
+    error_message = "`name` must be between 1 and 30 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        alltrue([for item in v.kustomizations : (can(regex("^[a-z\\d]([-a-z\\d]{0,28}[a-z\\d])?$", item.name)))])
+      )
+    ])
+    error_message = "`name` of `kustomizations` must be between 1 and 30 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        alltrue([for item in v.kustomizations : (item.path == null || (length(item.path) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        alltrue([for item in v.kustomizations : (item.timeout_in_seconds == null || (item.timeout_in_seconds >= 1 && item.timeout_in_seconds <= 35791394))])
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        alltrue([for item in v.kustomizations : (item.sync_interval_in_seconds == null || (item.sync_interval_in_seconds >= 1 && item.sync_interval_in_seconds <= 35791394))])
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        alltrue([for item in v.kustomizations : (item.retry_interval_in_seconds == null || (item.retry_interval_in_seconds >= 1 && item.retry_interval_in_seconds <= 35791394))])
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        can(regex("^[a-z\\d]([-a-z\\d]{0,61}[a-z\\d])?$", v.namespace))
+      )
+    ])
+    error_message = "`name` must be between 1 and 63 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.account_key == null || (length(v.blob_storage.account_key) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.local_auth_reference == null || (can(regex("^[a-z\\d]([-a-z\\d]{0,61}[a-z\\d])?$", v.blob_storage.local_auth_reference))))
+      )
+    ])
+    error_message = "`local_auth_reference` must be between 1 and 63 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.sas_token == null || (length(v.blob_storage.sas_token) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.service_principal == null || (length(v.blob_storage.service_principal.client_id) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.service_principal == null || (length(v.blob_storage.service_principal.tenant_id) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.service_principal == null || (v.blob_storage.service_principal.client_certificate_base64 == null || (length(v.blob_storage.service_principal.client_certificate_base64) > 0)))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.service_principal == null || (v.blob_storage.service_principal.client_certificate_password == null || (length(v.blob_storage.service_principal.client_certificate_password) > 0)))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.service_principal == null || (v.blob_storage.service_principal.client_secret == null || (length(v.blob_storage.service_principal.client_secret) > 0)))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.sync_interval_in_seconds == null || (v.blob_storage.sync_interval_in_seconds >= 1 && v.blob_storage.sync_interval_in_seconds <= 35791394))
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.blob_storage == null || (v.blob_storage.timeout_in_seconds == null || (v.blob_storage.timeout_in_seconds >= 1 && v.blob_storage.timeout_in_seconds <= 35791394))
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.bucket == null || (can(regex("^[a-z\\d]([-a-z\\d]{0,61}[a-z\\d])?$", v.bucket.bucket_name)))
+      )
+    ])
+    error_message = "`bucket_name` must be between 1 and 63 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.bucket == null || (v.bucket.access_key == null || (length(v.bucket.access_key) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.bucket == null || (v.bucket.secret_key_base64 == null || (can(base64decode(v.bucket.secret_key_base64))))
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.bucket == null || (v.bucket.local_auth_reference == null || (can(regex("^[a-z\\d]([-a-z\\d]{0,61}[a-z\\d])?$", v.bucket.local_auth_reference))))
+      )
+    ])
+    error_message = "`local_auth_reference` must be between 1 and 63 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.bucket == null || (v.bucket.sync_interval_in_seconds == null || (v.bucket.sync_interval_in_seconds >= 1 && v.bucket.sync_interval_in_seconds <= 35791394))
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.bucket == null || (v.bucket.timeout_in_seconds == null || (v.bucket.timeout_in_seconds >= 1 && v.bucket.timeout_in_seconds <= 35791394))
+      )
+    ])
+    error_message = "must be between 1 and 35791394"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (contains(["branch", "commit", "semver", "tag"], v.git_repository.reference_type))
+      )
+    ])
+    error_message = "must be one of: branch, commit, semver, tag"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (length(v.git_repository.reference_value) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (v.git_repository.https_ca_cert_base64 == null || (can(base64decode(v.git_repository.https_ca_cert_base64))))
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (v.git_repository.https_user == null || (length(v.git_repository.https_user) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (v.git_repository.https_key_base64 == null || (can(base64decode(v.git_repository.https_key_base64))))
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (v.git_repository.local_auth_reference == null || (can(regex("^[a-z\\d]([-a-z\\d]{0,61}[a-z\\d])?$", v.git_repository.local_auth_reference))))
+      )
+    ])
+    error_message = "`local_auth_reference` must be between 1 and 63 characters. It can contain only lowercase letters, numbers, and hyphens (-). It must start and end with a lowercase letter or number."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (v.git_repository.ssh_private_key_base64 == null || (can(base64decode(v.git_repository.ssh_private_key_base64))))
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.git_repository == null || (v.git_repository.ssh_known_hosts_base64 == null || (can(base64decode(v.git_repository.ssh_known_hosts_base64))))
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
+        v.scope == null || (contains(["cluster", "namespace"], v.scope))
+      )
+    ])
+    error_message = "must be one of: cluster, namespace"
+  }
+  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

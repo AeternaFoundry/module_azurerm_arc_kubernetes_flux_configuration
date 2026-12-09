@@ -74,5 +74,15 @@ resource "azurerm_arc_kubernetes_flux_configuration" "arc_kubernetes_flux_config
       url                      = git_repository.value.url
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
