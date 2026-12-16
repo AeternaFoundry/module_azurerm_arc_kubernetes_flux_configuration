@@ -140,6 +140,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.arc_kubernetes_flux_configurations : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.cluster_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.arc_kubernetes_flux_configurations : (
         alltrue([for item in v.kustomizations : (can(regex("^[a-z\\d]([-a-z\\d]{0,28}[a-z\\d])?$", item.name)))])
       )
     ])
@@ -319,7 +327,7 @@ EOT
         v.git_repository == null || (contains(["branch", "commit", "semver", "tag"], v.git_repository.reference_type))
       )
     ])
-    error_message = "must be one of: branch, commit, semver, tag"
+    error_message = "must be one of: \"branch\", \"commit\", \"semver\", \"tag\""
   }
   validation {
     condition = alltrue([
@@ -383,8 +391,8 @@ EOT
         v.scope == null || (contains(["cluster", "namespace"], v.scope))
       )
     ])
-    error_message = "must be one of: cluster, namespace"
+    error_message = "must be one of: \"cluster\", \"namespace\""
   }
-  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
